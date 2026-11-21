@@ -10,7 +10,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ffmpeg libimage-exiftool-perl jq \
     lld libsqlite3-dev sqlite3 xdg-user-dirs tmux sudo \
     xvfb xdotool scrot \
+    dbus libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+    gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
     && rm -rf /var/lib/apt/lists/*
+# dbus + GStreamer: Flutter Linux builds with audioplayers need the GStreamer
+# headers, and the app needs a D-Bus session at run time (dbus-run-session).
 
 # Go
 ARG GO_VERSION=1.27.4
