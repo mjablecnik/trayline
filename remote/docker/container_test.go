@@ -84,12 +84,12 @@ func TestCodexDirectoryMountedReadWrite(t *testing.T) {
 		if !containsStr(binds, "/host/codex:/home/agent/.codex") {
 			t.Errorf("%s codex directory not mounted read-write: %v", name, binds)
 		}
-		if !containsStr(binds, "/host/agents:/home/agent/.agents:ro") {
-			t.Errorf("%s agents directory not mounted read-only: %v", name, binds)
+		if !containsStr(binds, "/host/agents:/home/agent/.agents") {
+			t.Errorf("%s agents directory not mounted read-write: %v", name, binds)
 		}
 		for _, b := range binds {
-			if strings.Contains(b, ".codex") && strings.HasSuffix(b, ":ro") {
-				t.Errorf("%s codex mount is read-only: %s", name, b)
+			if (strings.Contains(b, ".codex") || strings.Contains(b, ".agents")) && strings.HasSuffix(b, ":ro") {
+				t.Errorf("%s codex/agents mount is read-only: %s", name, b)
 			}
 		}
 	}

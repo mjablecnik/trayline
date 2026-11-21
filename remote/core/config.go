@@ -79,7 +79,7 @@ type Config struct {
 	CodexHostDir string
 
 	// AgentsHostDir is the host path to ~/.agents (user-level Codex skills in
-	// ~/.agents/skills), mounted read-only next to ~/.codex. Defaults to
+	// ~/.agents/skills), mounted read-write next to ~/.codex. Defaults to
 	// ~/.agents (created if missing).
 	AgentsHostDir string
 
@@ -366,7 +366,7 @@ func LoadConfig() (*Config, error) {
 	}
 
 	// AGENTS_HOST_DIR (optional; host path to ~/.agents — user-level skills that
-	// Codex discovers in ~/.agents/skills, mounted read-only). Defaults to
+	// Codex discovers in ~/.agents/skills, mounted read-write). Defaults to
 	// ~/.agents and is created if missing, so the mount never appears as root.
 	cfg.AgentsHostDir = os.Getenv("AGENTS_HOST_DIR")
 	if cfg.AgentsHostDir == "" {

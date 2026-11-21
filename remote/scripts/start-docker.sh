@@ -179,7 +179,7 @@ CODEX_HOST_DIR="${CODEX_HOST_DIR:-${HOME}/.codex}"
 mkdir -p "$CODEX_HOST_DIR"
 echo "Codex directory: $CODEX_HOST_DIR"
 
-# User-level Codex skills (~/.agents/skills), mounted read-only into agent
+# User-level Codex skills (~/.agents/skills), mounted read-write into agent
 # containers. Created if missing for the same reason as ~/.codex.
 AGENTS_HOST_DIR="${AGENTS_HOST_DIR:-${HOME}/.agents}"
 mkdir -p "$AGENTS_HOST_DIR"

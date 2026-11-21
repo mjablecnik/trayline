@@ -540,7 +540,7 @@ Chat sessions are automatically terminated after 24 hours of inactivity (no mess
 | `claude` | Claude Code CLI agent |
 | `codex` | OpenAI Codex CLI agent |
 
-Codex supports the same native task and global/project/assistant chat endpoints as Kiro and Claude. Login credentials come from the host's `codex login`; set `CODEX_HOST_DIR` when the host directory differs from `~/.codex`. The whole directory is mounted read-write into containers, including scheduled workflows, so session history persists. The host's `~/.agents` (user-level skills, override with `AGENTS_HOST_DIR`) is mounted read-only at `/home/agent/.agents`.
+Codex supports the same native task and global/project/assistant chat endpoints as Kiro and Claude. Login credentials come from the host's `codex login`; set `CODEX_HOST_DIR` when the host directory differs from `~/.codex`. The whole directory is mounted read-write into containers, including scheduled workflows, so session history persists. The host's `~/.agents` (user-level skills, override with `AGENTS_HOST_DIR`) is mounted read-write at `/home/agent/.agents`.
 
 For chat, the sandbox adapter translates structured messages to Codex JSONL runs, resumes the exact thread for follow-ups, and keeps the bridge alive after interruption. Reconnecting attaches to the same running container. System instructions map to `developer_instructions`; failures emit an `error` followed by `done`. Assistant output arrives per completed message, with reasoning and tool output filtered out. `/v1/chat/completions` also supports Codex with both buffered responses and SSE; truncated or failed SSE turns are reported as errors. Rebuild the sandbox image before using Codex chat.
 
