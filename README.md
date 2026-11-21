@@ -95,7 +95,13 @@ Codex runs with `--no-daemon --dangerously-bypass-approvals-and-sandbox` (and `e
 
 Put native Codex arguments after `--`. Trayline accepts `-p DIR` before the separator, mounts the project and credentials as usual, and launches Codex with the exact arguments supplied after it. In this mode Codex uses its own default settings and accepts native model, effort, and sandbox options.
 
-Each invocation starts a disposable container. For example, running `remote-control start` and then `remote-control pair` as separate Trayline commands cannot pair the same daemon. Run those two commands directly on the Linux host to pair the host's Codex instance.
+Each invocation starts a disposable container, so `remote-control start` and `remote-control pair` cannot be run as two separate `-- ...` commands (the second one finds no daemon). Use the dedicated mode instead:
+
+```bash
+trayline agent codex remote -p ~/my-project
+```
+
+It starts the Codex app-server daemon inside the sandbox container, waits for enrollment, prints the pairing code and keeps the container running until Ctrl-C, which stops the daemon. Only `-p` is accepted; model and effort are chosen by the remote client. Requires a prior `codex login` on the host (ChatGPT login, not an API key) and **multi-factor authentication enabled on the ChatGPT account**: without MFA, enrollment fails with `HTTP 403 ... "Multi-factor authentication required"` (shown by `start` as "connection is errored"). After enabling MFA, run `codex logout` and `codex login` again. Enter the printed pairing code in your Codex client; it is short-lived, so restart the command for a new one. Do not run it while a Codex remote-control daemon is running on the host: both share `~/.codex`.
 
 Codex is supported in YAML agent steps, queued workflows, remote one-shot tasks, global/project/assistant chat, the dashboard, and the OpenAI-compatible API (`model: "codex"`). Remote chat uses a persistent adapter that resumes the exact Codex thread between turns and supports interruption and reconnecting. Agent text is delivered as completed message events rather than token-by-token deltas.
 

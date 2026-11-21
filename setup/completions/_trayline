@@ -185,6 +185,19 @@ _trayline_agent() {
           '-n[Session name for remote-control]:name:' \
           '-h[Show help]' \
           '*:prompt:'
+      elif [[ "$agent" == "codex" ]]; then
+        local -a modes
+        modes=(
+          'remote:Start Codex remote control in the sandbox and print a pairing code'
+        )
+        _describe 'mode' modes
+        _arguments \
+          '-p[Project directory]:directory:_directories' \
+          '-m[Model to use]:model:' \
+          '-t[Thinking/effort level]:level:(low medium high xhigh max)' \
+          '-i[Interactive mode]' \
+          '-h[Show help]' \
+          '*:prompt:'
       else
         _arguments \
           '-p[Project directory]:directory:_directories' \
@@ -209,6 +222,10 @@ _trayline_agent() {
           '-n[Session name for remote-control]:name:' \
           '-h[Show help]' \
           '*:prompt:'
+      elif [[ "$agent" == "codex" && "$has_remote" == true ]]; then
+        _arguments \
+          '-p[Project directory]:directory:_directories' \
+          '-h[Show help]'
       elif [[ "$agent" == "claude" ]]; then
         _arguments \
           '-p[Project directory]:directory:_directories' \

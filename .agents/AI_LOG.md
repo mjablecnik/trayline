@@ -1,5 +1,11 @@
 # AI Log
 
+## 2026-11-21 — Codex: full ~/.codex mount and remote-control mode
+- Replaced the auth.json-only read-only mount with the whole `~/.codex` read-write (CLI, server, workflow, project and assistant containers), created if missing, so login, config and session history persist like `~/.claude`. `OPENAI_API_KEY` is still never forwarded. Supersedes the read-only auth.json entries below. Added `codexBind` and `TestCodexDirectoryMountedReadWrite`.
+- Added `trayline agent codex remote [-p DIR]`: an inline bash script starts the app-server daemon, retries `remote-control pair` until enrollment completes, prints the pairing code and stays alive until Ctrl-C. Start and pair must share one container (unix socket in `~/.codex/app-server-control/`). Added zsh completion.
+- Root cause of the long debugging: `pair` enrollment returned HTTP 403 "Multi-factor authentication required"; the fix is MFA on the ChatGPT account plus re-login. `start` reports this as "connection is errored", and the daemon keeps running after it, so the script treats a `start` error as non-fatal. Found by running `docker run -it ... trayline-sandbox bash` and calling the commands by hand.
+- Validation: remote Go docker/core tests pass; script logic checked against real codex 0.169.0 without login only. Real pairing confirmed by the user.
+
 ## 2026-11-15 — Agent integration guide
 - Added `docs/ADDING_AN_AGENT.md` with the integration contract, file/function map, separate YAML/wrapper/direct execution paths, all credential mounts, native/chat/OpenAI protocols, frontend/client surfaces, test coverage, live smoke checks, deployment and a reusable completion checklist.
 - Added root `AGENTS.md` guidance and linked the maintained guide from README, CLAUDE, orchestrator and remote documentation. Keep the map updated when integration points change.

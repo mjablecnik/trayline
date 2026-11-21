@@ -41,6 +41,8 @@ Examples:
   trayline agent kiro -i
   trayline agent codex "Fix the failing tests"
   trayline agent codex -i
+  trayline agent codex remote -p ~/project        # Codex remote control in the sandbox
+  trayline agent codex -- remote-control --help
   trayline agent claude remote                    # remote-control mode
   trayline agent claude remote -p ~/project -n "Proj"
   trayline sync push --verbose

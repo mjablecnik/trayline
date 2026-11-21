@@ -18,7 +18,8 @@ Commands:
   codex    Run OpenAI Codex CLI agent
 
 Modes:
-  remote   Start Claude in remote-control mode (claude only, accessible from claude.ai/code)
+  remote   Start remote-control mode (claude: accessible from claude.ai/code;
+           codex: starts the app-server daemon in the sandbox and prints a pairing code)
 
 Options:
   -p DIR       Path to project directory (default: current directory)
@@ -38,6 +39,7 @@ Examples:
   trayline-agent codex "Fix the failing tests"       # one-shot
   trayline-agent codex -i                             # interactive
   trayline-agent codex -- remote-control --help       # native CLI arguments
+  trayline-agent codex remote -p ~/my-project         # remote-control in the sandbox
   trayline-agent claude remote                            # remote-control (foreground)
   trayline-agent claude remote -p ~/my-project -n "My Proj"  # remote-control with name
 EOF
@@ -91,8 +93,12 @@ if $CODEX_PASSTHROUGH; then
     exit 1
   fi
 elif $REMOTE_CONTROL; then
-  if [[ "$AGENT" != "claude" ]]; then
-    echo "Error: remote-control mode is only supported for claude agent" >&2
+  if [[ "$AGENT" != "claude" && "$AGENT" != "codex" ]]; then
+    echo "Error: remote-control mode is only supported for claude and codex agents" >&2
+    exit 1
+  fi
+  if [[ "$AGENT" == "codex" && ( -n "$MODEL" || -n "$THINKING" || -n "$SESSION_NAME" ) ]]; then
+    echo "Error: codex remote takes only -p; model and effort are chosen by the remote client" >&2
     exit 1
   fi
 elif ! $INTERACTIVE && [[ -z "$PROMPT" ]]; then
@@ -220,7 +226,44 @@ elif [[ "$AGENT" == "codex" ]]; then
   VOLUMES+=(
     -v "${HOME}/.codex":"${AGENT_HOME}/.codex"
   )
-  if $CODEX_PASSTHROUGH; then
+  if $REMOTE_CONTROL; then
+    # The Codex daemon detaches from `remote-control start`, and `pair` talks to
+    # it over a unix socket, so both must live in ONE container. This script
+    # starts the daemon, waits for enrollment, prints the pairing code and keeps
+    # the container alive until Ctrl-C (which stops the daemon cleanly).
+    CODEX_REMOTE_SCRIPT='
+set -uo pipefail
+trap "codex remote-control stop >/dev/null 2>&1; exit 0" INT TERM
+# start can report "connection is errored" while the daemon is still coming up
+# (it keeps running), so a failure here is not fatal: keep retrying pair below.
+codex remote-control start || echo "Warning: start reported an error; waiting for the daemon to connect..." >&2
+paired=false
+for _ in $(seq 1 60); do
+  if out=$(codex remote-control pair 2>&1); then
+    echo "$out"; paired=true; break
+  fi
+  # An HTTP 4xx (e.g. 403 "Multi-factor authentication required") will not fix
+  # itself by waiting; only the "enrollment not completed yet" state is transient.
+  if [[ "$out" == *"HTTP 4"* ]]; then break; fi
+  sleep 2
+done
+if ! $paired; then
+  echo "Error: pairing did not become available. Last output:" >&2
+  echo "$out" >&2
+  echo "--- daemon log (~/.codex/app-server-daemon/daemon.stderr.log) ---" >&2
+  tail -n 20 "$HOME/.codex/app-server-daemon/daemon.stderr.log" >&2 2>/dev/null || true
+  codex remote-control stop >/dev/null 2>&1
+  exit 1
+fi
+echo "Codex remote control is running in the sandbox. Press Ctrl-C to stop."
+while pgrep -f "[a]pp-server --remote-control" >/dev/null 2>&1; do
+  sleep 5 & wait $!
+done
+echo "Codex daemon exited." >&2
+exit 1
+'
+    CMD=(bash -c "$CODEX_REMOTE_SCRIPT")
+  elif $CODEX_PASSTHROUGH; then
     CMD=(codex "$@")
   else
     CMD=(codex --no-daemon)
