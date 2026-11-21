@@ -77,6 +77,7 @@ trayline agent cline -t high "Refactor auth module"
 trayline agent cline -p ~/my-project -i
 trayline agent codex -p ~/my-project "Fix the failing tests"
 trayline agent codex -p ~/my-project -i
+trayline agent codex -p ~/my-project -- remote-control --help
 trayline agent claude remote                    # remote-control mode (foreground)
 trayline agent claude remote -p ~/my-project -n "My Project"
 ```
@@ -88,13 +89,17 @@ Options:
 - `-i` — interactive mode (opens a chat session)
 - `-n NAME` — session name for remote-control mode (default: project directory basename)
 
-For Codex, log in on the host with `codex login` first. The CLI runner mounts only `~/.codex/auth.json` read-only into `/home/agent/.codex/auth.json`; host configuration and `tmp/` symlinks are not copied into the container. Trayline does not forward `OPENAI_API_KEY`. `-m` selects a model; `-t` sets `model_reasoning_effort` (`max` maps to Codex's `xhigh`).
+For Codex, log in on the host with `codex login` first. The CLI runner mounts the whole `~/.codex` read-write into `/home/agent/.codex` (created if missing), so login, config and session history persist on the host. Trayline does not forward `OPENAI_API_KEY`. `-m` selects a model; `-t` sets `model_reasoning_effort` (`max` maps to Codex's `xhigh`).
 
 Codex runs with `--no-daemon --dangerously-bypass-approvals-and-sandbox` (and `exec` for one-shot tasks). This disables its inner approval and sandbox mechanisms; the Docker container and Docker socket proxy provide the surrounding execution boundary.
 
+Put native Codex arguments after `--`. Trayline accepts `-p DIR` before the separator, mounts the project and credentials as usual, and launches Codex with the exact arguments supplied after it. In this mode Codex uses its own default settings and accepts native model, effort, and sandbox options.
+
+Each invocation starts a disposable container. For example, running `remote-control start` and then `remote-control pair` as separate Trayline commands cannot pair the same daemon. Run those two commands directly on the Linux host to pair the host's Codex instance.
+
 Codex is supported in YAML agent steps, queued workflows, remote one-shot tasks, global/project/assistant chat, the dashboard, and the OpenAI-compatible API (`model: "codex"`). Remote chat uses a persistent adapter that resumes the exact Codex thread between turns and supports interruption and reconnecting. Agent text is delivered as completed message events rather than token-by-token deltas.
 
-After updating, run `./setup/install.sh` to rebuild the sandbox image (including its Codex chat adapter) and binaries. Restart the remote server with `remote/scripts/start-docker.sh`; it resolves `CODEX_HOST_DIR` from the host and forwards it into the server. Agent and workflow containers mount only `auth.json` read-only. If an existing server environment explicitly sets `OPENAI_MODELS`, append `codex:codex:` to that list; installer updates preserve existing environment files.
+After updating, run `./setup/install.sh` to rebuild the sandbox image (including its Codex chat adapter) and binaries. Restart the remote server with `remote/scripts/start-docker.sh`; it resolves `CODEX_HOST_DIR` from the host and forwards it into the server. Agent and workflow containers mount the whole `~/.codex` read-write. If an existing server environment explicitly sets `OPENAI_MODELS`, append `codex:codex:` to that list; installer updates preserve existing environment files.
 
 `claude remote` is a separate mode (Claude only): it registers the session with Anthropic's own remote-control service instead of running one-shot or waiting for local input, so it's reachable from claude.ai/code or the Claude mobile app. This is unrelated to trayline's own `remote/` server module below.
 

@@ -113,7 +113,7 @@ The `effort` field controls how much reasoning the model applies. Maps to:
 
 If omitted, each agent uses its own default (Kiro: persistent preference, Claude: adaptive, Cline: medium).
 
-Codex steps support `model` and `effort`. Effort is passed as `-c model_reasoning_effort="..."`; `max` maps to `xhigh`, and omitted effort uses the Codex default. Both the standalone Docker runner and the direct executor inside workflow containers support Codex. Log in with `codex login` on the host first; workflow containers mount only the host `auth.json` read-only.
+Codex steps support `model` and `effort`. Effort is passed as `-c model_reasoning_effort="..."`; `max` maps to `xhigh`, and omitted effort uses the Codex default. Both the standalone Docker runner and the direct executor inside workflow containers support Codex. Log in with `codex login` on the host first; workflow containers mount the host `~/.codex` read-write.
 
 ```yaml
 steps:

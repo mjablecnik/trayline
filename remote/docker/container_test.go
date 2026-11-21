@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -71,7 +72,7 @@ func TestCodexContainerCommands(t *testing.T) {
 	}
 }
 
-func TestCodexCredentialsMountedAsReadOnlyAuthFile(t *testing.T) {
+func TestCodexDirectoryMountedReadWrite(t *testing.T) {
 	cfg := &core.Config{CodexHostDir: "/host/codex", ProjectsDir: "/projects"}
 	m := NewContainerManager(nil, cfg, nil)
 	for name, binds := range map[string][]string{
@@ -80,11 +81,13 @@ func TestCodexCredentialsMountedAsReadOnlyAuthFile(t *testing.T) {
 		"assistant": m.BuildAssistantContainerBinds("codex"),
 		"workflow":  m.buildWorkflowContainerBinds("demo"),
 	} {
-		if !containsStr(binds, "/host/codex/auth.json:/home/agent/.codex/auth.json:ro") {
-			t.Errorf("%s credentials not mounted: %v", name, binds)
+		if !containsStr(binds, "/host/codex:/home/agent/.codex") {
+			t.Errorf("%s codex directory not mounted read-write: %v", name, binds)
 		}
-		if containsStr(binds, "/host/codex:/home/agent/.codex") {
-			t.Errorf("%s exposes host config and state", name)
+		for _, b := range binds {
+			if strings.Contains(b, ".codex") && strings.HasSuffix(b, ":ro") {
+				t.Errorf("%s codex mount is read-only: %s", name, b)
+			}
 		}
 	}
 }

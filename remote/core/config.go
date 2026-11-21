@@ -73,9 +73,9 @@ type Config struct {
 	// assistant containers. Defaults to {parent of ProjectsDir}/.assistant.
 	AssistantDataDir string
 
-	// CodexHostDir is the host path to ~/.codex. Only auth.json is mounted
-	// read-only into agent and workflow containers; config and session files
-	// stay private to each container. Auto-detected from ~/.codex if it exists.
+	// CodexHostDir is the host path to ~/.codex, mounted read-write into agent
+	// and workflow containers so login, config and session history persist.
+	// Defaults to ~/.codex (created if missing).
 	CodexHostDir string
 
 	// ReposDir is the host directory containing bare git repositories used as
@@ -347,13 +347,14 @@ func LoadConfig() (*Config, error) {
 	// TASKLINE_TOKEN (optional; bearer token for taskline server auth)
 	cfg.TasklineToken = os.Getenv("TASKLINE_TOKEN")
 
-	// CODEX_HOST_DIR (optional; host path to ~/.codex, auth token + config).
-	// Auto-detected from ~/.codex if it exists and env var is not set.
+	// CODEX_HOST_DIR (optional; host path to ~/.codex — subscription login,
+	// config and session history, mounted read-write). Defaults to ~/.codex and
+	// is created if missing, so Codex works before the first `codex login`.
 	cfg.CodexHostDir = os.Getenv("CODEX_HOST_DIR")
 	if cfg.CodexHostDir == "" {
 		if home, err := os.UserHomeDir(); err == nil {
 			candidate := filepath.Join(home, ".codex")
-			if info, err := os.Stat(candidate); err == nil && info.IsDir() {
+			if err := os.MkdirAll(candidate, 0o700); err == nil {
 				cfg.CodexHostDir = candidate
 			}
 		}

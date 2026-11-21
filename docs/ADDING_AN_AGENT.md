@@ -62,7 +62,7 @@ Model and effort behavior must match across the wrapper and direct executor. For
 | `remote/docker/container.go`: `buildWorkflowContainerBinds` | Mount credentials for scheduled workflows, including pipelines with multiple agent types. |
 | `remote/docker/container.go`: `StartChatContainer`, `StartProjectChatContainer`, `StartAssistantChatContainer`, `createContainer` | Verify working directory, TTY, open stdin, attach-before-start, and container lifetime. |
 
-Mount the minimum credential material. Establish whether the provider needs writable credentials for refresh; use a private writable copy if needed rather than sharing mutable state between concurrent containers. Avoid importing host temporary symlinks, machine-specific config, caches, or session databases. Codex mounts only `auth.json` read-only; Claude seeds private writable credentials from read-only snapshots. Neither approach is universally correct for every provider.
+Mount the minimum credential material. Establish whether the provider needs writable credentials for refresh; use a private writable copy if needed rather than sharing mutable state between concurrent containers. Avoid importing host temporary symlinks, machine-specific config, caches, or session databases. Codex mounts the whole `~/.codex` read-write; Claude seeds private writable credentials from read-only snapshots. Neither approach is universally correct for every provider.
 
 Verify that mount sources are host paths understood by the Docker daemon. An environment variable in the server container is not itself a credential mount. Keep credentials and prompt content out of command logs and test fixtures.
 

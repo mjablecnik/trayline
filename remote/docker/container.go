@@ -664,6 +664,17 @@ func (m *ContainerManager) flyBind(agentHome string) []string {
 	return []string{m.config.FlyHostDir + ":" + agentHome + "/.fly"}
 }
 
+// codexBind returns the read-write bind mount for the host's Codex directory
+// (~/.codex), or nil if CODEX_HOST_DIR is not configured. The whole directory
+// is shared (like ~/.claude) so the subscription login (auth.json), config and
+// session history persist on the host instead of dying with the container.
+func (m *ContainerManager) codexBind(agentHome string) []string {
+	if m.config.CodexHostDir == "" {
+		return nil
+	}
+	return []string{m.config.CodexHostDir + ":" + agentHome + "/.codex"}
+}
+
 // sshBind returns the bind mount for SSH keys/config (~/.ssh), read-only,
 // or nil if SSH_HOST_DIR is not configured.
 func (m *ContainerManager) sshBind(agentHome string) []string {
@@ -712,9 +723,7 @@ func (m *ContainerManager) buildContainerBinds(agent string) []string {
 			binds = append(binds, m.config.ClaudeConfigHostFile+":"+agentHome+"/.claude.json-src:ro")
 		}
 	case "codex":
-		if m.config.CodexHostDir != "" {
-			binds = append(binds, filepath.Join(m.config.CodexHostDir, "auth.json")+":"+agentHome+"/.codex/auth.json:ro")
-		}
+		binds = append(binds, m.codexBind(agentHome)...)
 	}
 
 	return binds
@@ -752,9 +761,7 @@ func (m *ContainerManager) BuildProjectContainerBinds(agent, projectName string)
 			binds = append(binds, m.config.ClaudeConfigHostFile+":"+agentHome+"/.claude.json-src:ro")
 		}
 	case "codex":
-		if m.config.CodexHostDir != "" {
-			binds = append(binds, filepath.Join(m.config.CodexHostDir, "auth.json")+":"+agentHome+"/.codex/auth.json:ro")
-		}
+		binds = append(binds, m.codexBind(agentHome)...)
 	}
 
 	return binds
@@ -798,9 +805,7 @@ func (m *ContainerManager) BuildAssistantContainerBinds(agent string) []string {
 			binds = append(binds, m.config.ClaudeConfigHostFile+":"+agentHome+"/.claude.json-src:ro")
 		}
 	case "codex":
-		if m.config.CodexHostDir != "" {
-			binds = append(binds, filepath.Join(m.config.CodexHostDir, "auth.json")+":"+agentHome+"/.codex/auth.json:ro")
-		}
+		binds = append(binds, m.codexBind(agentHome)...)
 	}
 
 	return binds
@@ -897,9 +902,7 @@ func (m *ContainerManager) buildWorkflowContainerBinds(projectName string) []str
 	if m.config.KiroCredsHostDir != "" {
 		binds = append(binds, m.config.KiroCredsHostDir+":"+agentHome+"/.local/share/kiro-cli")
 	}
-	if m.config.CodexHostDir != "" {
-		binds = append(binds, filepath.Join(m.config.CodexHostDir, "auth.json")+":"+agentHome+"/.codex/auth.json:ro")
-	}
+	binds = append(binds, m.codexBind(agentHome)...)
 	// Fly CLI login token/config — available regardless of coding agent, so a
 	// pipeline step can run `fly deploy` after the agent step finishes.
 	binds = append(binds, m.flyBind(agentHome)...)

@@ -7,6 +7,7 @@ NETWORK_NAME="trayline-net"
 usage() {
   cat <<EOF
 Usage: trayline-agent <kiro|claude|cline|codex> [remote] [-p project-dir] [-m model] [-t thinking] [-i] [prompt]
+       trayline-agent codex [-p project-dir] -- <codex arguments>
 
 Run an AI coding agent in a sandboxed Docker container with access to host Docker.
 
@@ -36,6 +37,7 @@ Examples:
   trayline-agent claude -p ~/my-project -i                # claude, interactive
   trayline-agent codex "Fix the failing tests"       # one-shot
   trayline-agent codex -i                             # interactive
+  trayline-agent codex -- remote-control --help       # native CLI arguments
   trayline-agent claude remote                            # remote-control (foreground)
   trayline-agent claude remote -p ~/my-project -n "My Proj"  # remote-control with name
 EOF
@@ -52,6 +54,7 @@ fi
 
 INTERACTIVE=false
 REMOTE_CONTROL=false
+CODEX_PASSTHROUGH=false
 PROJECT_DIR="$(pwd)"
 MODEL=""
 THINKING=""
@@ -70,6 +73,7 @@ while [[ "${1:-}" == -* ]]; do
     -t) THINKING="$2"; shift 2 ;;
     -i) INTERACTIVE=true; shift ;;
     -n) SESSION_NAME="$2"; shift 2 ;;
+    --) CODEX_PASSTHROUGH=true; shift; break ;;
     -h|--help) usage ;;
     *) echo "Unknown option: $1" >&2; exit 1 ;;
   esac
@@ -77,7 +81,16 @@ done
 
 PROMPT="$*"
 
-if $REMOTE_CONTROL; then
+if $CODEX_PASSTHROUGH; then
+  if [[ "$AGENT" != "codex" || $# -eq 0 ]]; then
+    echo "Error: -- requires the codex agent and at least one Codex argument" >&2
+    exit 1
+  fi
+  if $REMOTE_CONTROL || $INTERACTIVE || [[ -n "$MODEL" || -n "$THINKING" || -n "$SESSION_NAME" ]]; then
+    echo "Error: only -p is supported before --; put Codex options after --" >&2
+    exit 1
+  fi
+elif $REMOTE_CONTROL; then
   if [[ "$AGENT" != "claude" ]]; then
     echo "Error: remote-control mode is only supported for claude agent" >&2
     exit 1
@@ -199,24 +212,27 @@ elif [[ "$AGENT" == "cline" ]]; then
     CMD+=(--yolo "$PROMPT")
   fi
 elif [[ "$AGENT" == "codex" ]]; then
-  # Codex auth is stored in ~/.codex/auth.json (OAuth token from `codex login`).
-  # Mount only that file — not the whole ~/.codex directory, which contains a
-  # tmp/ subdir with symlinks pointing to the host's npm paths that are broken
-  # inside the container.
-  if [[ -f "${HOME}/.codex/auth.json" ]]; then
-    VOLUMES+=(
-      -v "${HOME}/.codex/auth.json":"${AGENT_HOME}/.codex/auth.json":ro
-    )
+  # Mount the whole ~/.codex read-write (like ~/.claude) so the subscription
+  # login (auth.json), config and session history persist on the host.
+  # Created if missing so Codex works before the first `codex login`.
+  # OPENAI_API_KEY is never forwarded; auth is the ChatGPT subscription only.
+  mkdir -p "${HOME}/.codex"
+  VOLUMES+=(
+    -v "${HOME}/.codex":"${AGENT_HOME}/.codex"
+  )
+  if $CODEX_PASSTHROUGH; then
+    CMD=(codex "$@")
+  else
+    CMD=(codex --no-daemon)
+    if ! $INTERACTIVE; then CMD+=(exec --skip-git-repo-check); fi
+    CMD+=(--dangerously-bypass-approvals-and-sandbox)
+    if [[ -n "$MODEL" ]]; then CMD+=(-m "$MODEL"); fi
+    if [[ -n "$THINKING" ]]; then
+      [[ "$THINKING" == "max" ]] && THINKING="xhigh"
+      CMD+=(-c "model_reasoning_effort=\"${THINKING}\"")
+    fi
+    if ! $INTERACTIVE; then CMD+=(-- "$PROMPT"); fi
   fi
-  CMD=(codex --no-daemon)
-  if ! $INTERACTIVE; then CMD+=(exec --skip-git-repo-check); fi
-  CMD+=(--dangerously-bypass-approvals-and-sandbox)
-  if [[ -n "$MODEL" ]]; then CMD+=(-m "$MODEL"); fi
-  if [[ -n "$THINKING" ]]; then
-    [[ "$THINKING" == "max" ]] && THINKING="xhigh"
-    CMD+=(-c "model_reasoning_effort=\"${THINKING}\"")
-  fi
-  if ! $INTERACTIVE; then CMD+=(-- "$PROMPT"); fi
 fi
 # Use -it only when stdin is a TTY (interactive terminal);
 # pipelines and other non-interactive callers get no TTY flags.

@@ -173,11 +173,11 @@ else
   FLY_HOST_DIR=""
 fi
 
+# Codex login/config/session history (~/.codex), mounted read-write into agent
+# containers. Created if missing so the Docker daemon does not create it as root.
 CODEX_HOST_DIR="${CODEX_HOST_DIR:-${HOME}/.codex}"
-if [ ! -f "$CODEX_HOST_DIR/auth.json" ]; then
-  echo "Codex auth.json not found ($CODEX_HOST_DIR); run codex login to enable Codex."
-  CODEX_HOST_DIR=""
-fi
+mkdir -p "$CODEX_HOST_DIR"
+echo "Codex directory: $CODEX_HOST_DIR"
 
 docker run -d \
   --name trayline-server \
