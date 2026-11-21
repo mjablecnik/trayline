@@ -46,6 +46,7 @@ Rebuild the sandbox image and server binaries, then restart the server to deploy
 | `KIRO_HOST_DIR` | — | No | Host path to `~/.kiro` (workspace config, steering files) |
 | `KIRO_CREDS_HOST_DIR` | — | No | Host path to `~/.local/share/kiro-cli` (auth token) |
 | `CODEX_HOST_DIR` | Server user's `~/.codex` (created if missing) | No | Host Codex directory; mounted read-write into agent/workflow containers |
+| `AGENTS_HOST_DIR` | Server user's `~/.agents` (created if missing) | No | Host directory with user-level Codex skills (`skills/`); mounted read-only at `/home/agent/.agents` |
 | `CLAUDE_HOST_DIR` | — | No | Host path to `~/.claude` (session data) |
 | `CLAUDE_CONFIG_HOST_FILE` | — | No | Host path to `~/.claude.json` (global config / token) |
 | `OPENAI_MODELS` | `kiro:kiro:,claude:claude:,claude-sonnet:claude:sonnet,codex:codex:` | No | Comma-separated `public_name:agent:model_variant` entries exposed via the OpenAI-compatible `/v1/models` and `/v1/chat/completions` endpoints |

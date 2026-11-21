@@ -664,15 +664,22 @@ func (m *ContainerManager) flyBind(agentHome string) []string {
 	return []string{m.config.FlyHostDir + ":" + agentHome + "/.fly"}
 }
 
-// codexBind returns the read-write bind mount for the host's Codex directory
-// (~/.codex), or nil if CODEX_HOST_DIR is not configured. The whole directory
-// is shared (like ~/.claude) so the subscription login (auth.json), config and
-// session history persist on the host instead of dying with the container.
+// codexBind returns the bind mounts Codex needs: the host's Codex directory
+// (~/.codex, read-write) when CODEX_HOST_DIR is configured, and the user-level
+// skills directory (~/.agents, read-only) when AGENTS_HOST_DIR is configured.
+// The whole ~/.codex is shared (like ~/.claude) so the subscription login
+// (auth.json), config and session history persist on the host instead of dying
+// with the container. ~/.agents is read-only because the containers only
+// consume the skills that tool-configs installs on the host.
 func (m *ContainerManager) codexBind(agentHome string) []string {
-	if m.config.CodexHostDir == "" {
-		return nil
+	var binds []string
+	if m.config.CodexHostDir != "" {
+		binds = append(binds, m.config.CodexHostDir+":"+agentHome+"/.codex")
 	}
-	return []string{m.config.CodexHostDir + ":" + agentHome + "/.codex"}
+	if m.config.AgentsHostDir != "" {
+		binds = append(binds, m.config.AgentsHostDir+":"+agentHome+"/.agents:ro")
+	}
+	return binds
 }
 
 // sshBind returns the bind mount for SSH keys/config (~/.ssh), read-only,

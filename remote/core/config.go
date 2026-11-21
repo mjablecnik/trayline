@@ -78,6 +78,11 @@ type Config struct {
 	// Defaults to ~/.codex (created if missing).
 	CodexHostDir string
 
+	// AgentsHostDir is the host path to ~/.agents (user-level Codex skills in
+	// ~/.agents/skills), mounted read-only next to ~/.codex. Defaults to
+	// ~/.agents (created if missing).
+	AgentsHostDir string
+
 	// ReposDir is the host directory containing bare git repositories used as
 	// remotes by project working copies. Mounted into workflow containers at
 	// the same path so `git pull agent main` works. Empty disables the mount.
@@ -356,6 +361,19 @@ func LoadConfig() (*Config, error) {
 			candidate := filepath.Join(home, ".codex")
 			if err := os.MkdirAll(candidate, 0o700); err == nil {
 				cfg.CodexHostDir = candidate
+			}
+		}
+	}
+
+	// AGENTS_HOST_DIR (optional; host path to ~/.agents — user-level skills that
+	// Codex discovers in ~/.agents/skills, mounted read-only). Defaults to
+	// ~/.agents and is created if missing, so the mount never appears as root.
+	cfg.AgentsHostDir = os.Getenv("AGENTS_HOST_DIR")
+	if cfg.AgentsHostDir == "" {
+		if home, err := os.UserHomeDir(); err == nil {
+			candidate := filepath.Join(home, ".agents")
+			if err := os.MkdirAll(candidate, 0o755); err == nil {
+				cfg.AgentsHostDir = candidate
 			}
 		}
 	}

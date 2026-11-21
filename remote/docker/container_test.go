@@ -73,7 +73,7 @@ func TestCodexContainerCommands(t *testing.T) {
 }
 
 func TestCodexDirectoryMountedReadWrite(t *testing.T) {
-	cfg := &core.Config{CodexHostDir: "/host/codex", ProjectsDir: "/projects"}
+	cfg := &core.Config{CodexHostDir: "/host/codex", AgentsHostDir: "/host/agents", ProjectsDir: "/projects"}
 	m := NewContainerManager(nil, cfg, nil)
 	for name, binds := range map[string][]string{
 		"task":      m.buildContainerBinds("codex"),
@@ -83,6 +83,9 @@ func TestCodexDirectoryMountedReadWrite(t *testing.T) {
 	} {
 		if !containsStr(binds, "/host/codex:/home/agent/.codex") {
 			t.Errorf("%s codex directory not mounted read-write: %v", name, binds)
+		}
+		if !containsStr(binds, "/host/agents:/home/agent/.agents:ro") {
+			t.Errorf("%s agents directory not mounted read-only: %v", name, binds)
 		}
 		for _, b := range binds {
 			if strings.Contains(b, ".codex") && strings.HasSuffix(b, ":ro") {

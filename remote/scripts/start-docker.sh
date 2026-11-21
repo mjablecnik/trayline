@@ -179,6 +179,12 @@ CODEX_HOST_DIR="${CODEX_HOST_DIR:-${HOME}/.codex}"
 mkdir -p "$CODEX_HOST_DIR"
 echo "Codex directory: $CODEX_HOST_DIR"
 
+# User-level Codex skills (~/.agents/skills), mounted read-only into agent
+# containers. Created if missing for the same reason as ~/.codex.
+AGENTS_HOST_DIR="${AGENTS_HOST_DIR:-${HOME}/.agents}"
+mkdir -p "$AGENTS_HOST_DIR"
+echo "Agents directory: $AGENTS_HOST_DIR"
+
 docker run -d \
   --name trayline-server \
   --network "$NETWORK_NAME" \
@@ -188,6 +194,7 @@ docker run -d \
   -e REPOS_DIR="${REPOS_DIR}" \
   -e FLY_HOST_DIR="${FLY_HOST_DIR}" \
   -e CODEX_HOST_DIR="${CODEX_HOST_DIR}" \
+  -e AGENTS_HOST_DIR="${AGENTS_HOST_DIR}" \
   -v "${WORKSPACE_HOST_DIR}:${WORKSPACE_DIR}" \
   -v "${PROJECTS_DIR}:${PROJECTS_DIR}" \
   -v "${ASSISTANT_DATA_DIR}:${ASSISTANT_DATA_DIR}" \

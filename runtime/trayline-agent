@@ -222,9 +222,11 @@ elif [[ "$AGENT" == "codex" ]]; then
   # login (auth.json), config and session history persist on the host.
   # Created if missing so Codex works before the first `codex login`.
   # OPENAI_API_KEY is never forwarded; auth is the ChatGPT subscription only.
-  mkdir -p "${HOME}/.codex"
+  # ~/.agents (user-level skills, e.g. from tool-configs) is mounted read-only.
+  mkdir -p "${HOME}/.codex" "${HOME}/.agents"
   VOLUMES+=(
     -v "${HOME}/.codex":"${AGENT_HOME}/.codex"
+    -v "${HOME}/.agents":"${AGENT_HOME}/.agents":ro
   )
   if $REMOTE_CONTROL; then
     # The Codex daemon detaches from `remote-control start`, and `pair` talks to
