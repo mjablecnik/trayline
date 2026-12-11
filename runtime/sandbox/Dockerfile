@@ -146,9 +146,9 @@ RUN curl -fsSL https://cli.github.com/packages/githubcli-archive-keyring.gpg \
 
 # Fly CLI (flyctl) — deploy and manage apps on fly.io.
 # Installed system-wide to /usr/local/share/fly (not $HOME/.fly) so both root and the
-# agent user can run it, and so it never collides with the agent's ~/.fly, which holds
-# only the login token/config mounted in from the host (see runtime/trayline-agent and
-# remote/docker/container.go) — the agent never needs to `fly auth login` in-container.
+# agent user can run it, and so it never collides with the agent's ~/.fly (flyctl state).
+# Local sandboxes authenticate with FLY_API_TOKEN from Bitwarden (via service-access);
+# remote containers still get the host's ~/.fly (see remote/docker/container.go).
 ARG FLYCTL_VERSION=0.5.5
 RUN curl -fsSL "https://github.com/superfly/flyctl/releases/download/v${FLYCTL_VERSION}/flyctl_${FLYCTL_VERSION}_Linux_x86_64.tar.gz" \
     | tar -xz -C /usr/local/bin flyctl \

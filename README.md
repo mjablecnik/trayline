@@ -27,13 +27,10 @@ cline auth clinepass
 npm install -g @openai/codex@0.169.0
 codex login
 
-# Fly CLI (flyctl) — lets agents inside the sandbox deploy/manage apps on fly.io
-curl -L https://fly.io/install.sh | sh
-fly auth login
-
 # Third-party service access (optional) — the Bitwarden Secrets Manager machine
 # account token, mounted read-only into every sandbox at ~/.agent-secrets.
-# See /workspace/service-access for the setup.
+# Agents reach Fly.io, Neon, Cloudflare, … only through scoped tokens stored there
+# (the host's ~/.fly login is no longer mounted). See /workspace/service-access.
 mkdir -m 700 -p ~/.agent-secrets
 ```
 
