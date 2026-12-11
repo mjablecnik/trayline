@@ -30,6 +30,11 @@ codex login
 # Fly CLI (flyctl) — lets agents inside the sandbox deploy/manage apps on fly.io
 curl -L https://fly.io/install.sh | sh
 fly auth login
+
+# Third-party service access (optional) — the Bitwarden Secrets Manager machine
+# account token, mounted read-only into every sandbox at ~/.agent-secrets.
+# See /workspace/service-access for the setup.
+mkdir -m 700 -p ~/.agent-secrets
 ```
 
 ### 2. Run the installer
@@ -235,6 +240,7 @@ The sandbox Dockerfile declares these build-argument defaults:
 | Kotlin | `2.4.21` |
 | Godot | `4.7.2` |
 | Fly CLI | `0.5.5` |
+| Bitwarden Secrets CLI (`bws`) | `2.1.0` |
 
 These are repository build defaults, not a list of latest upstream releases. Override them with Docker `--build-arg NAME=value` when building `runtime/sandbox/Dockerfile`. Node.js tracks the 24.x apt channel, and some other tools remain unpinned, so the whole image is not fully reproducible. Rebuild the sandbox image to pick up these changes.
 

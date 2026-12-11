@@ -155,6 +155,17 @@ VOLUMES+=(
   -v "${HOME}/.fly":"${AGENT_HOME}/.fly"
 )
 
+# Access to third-party services (see /workspace/service-access): the host's
+# ~/.agent-secrets holds the Bitwarden Secrets Manager machine account token.
+# Mounted as a directory (not single files) and read-only, so a token the user
+# adds or rotates on the host is visible in running containers without a restart.
+AGENT_SECRETS_DIR="${HOME}/.agent-secrets"
+mkdir -p "$AGENT_SECRETS_DIR"
+chmod 700 "$AGENT_SECRETS_DIR"
+VOLUMES+=(
+  -v "${AGENT_SECRETS_DIR}":"${AGENT_HOME}/.agent-secrets:ro"
+)
+
 if [[ "$AGENT" == "kiro" ]]; then
   VOLUMES+=(
     -v "${HOME}/.kiro":"${AGENT_HOME}/.kiro"
