@@ -156,7 +156,7 @@ RUN curl -fsSL "https://github.com/superfly/flyctl/releases/download/v${FLYCTL_V
 
 # Bitwarden Secrets Manager CLI (bws) — reads third-party service tokens for the agent.
 # The only secret it needs (the machine account access token) is mounted read-only from
-# the host's ~/.agent-secrets (see runtime/trayline-agent); /workspace/service-access wraps it.
+# the host's ~/.agent-secrets (see runtime/trayline-agent); /workspace/Tools/service-access wraps it.
 ARG BWS_VERSION=2.1.0
 RUN curl -fsSL -o /tmp/bws.zip \
       "https://github.com/bitwarden/sdk-sm/releases/download/bws-v${BWS_VERSION}/bws-x86_64-unknown-linux-gnu-${BWS_VERSION}.zip" \

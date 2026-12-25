@@ -30,7 +30,7 @@ codex login
 # Third-party service access (optional) — the Bitwarden Secrets Manager machine
 # account token, mounted read-only into every sandbox at ~/.agent-secrets.
 # Agents reach Fly.io, Neon, Cloudflare, … only through scoped tokens stored there
-# (the host's ~/.fly login is no longer mounted). See /workspace/service-access.
+# (the host's ~/.fly login is no longer mounted). See /workspace/Tools/service-access.
 mkdir -m 700 -p ~/.agent-secrets
 ```
 
